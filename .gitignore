@@ -1,0 +1,29 @@
+# Local config override (contains API keys, machine-specific paths)
+config.local.yaml
+
+# Output data directory (all generated audio, text, logs)
+../asr-compare-data/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Logs (project root, if any)
+*.log
+
+# Temp files
+.temp/
+*.tmp
+
+# Models (large files — download separately)
+models/
+
+# FireRed ASR2 source (has its own repo)
+FireRedASR2S/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

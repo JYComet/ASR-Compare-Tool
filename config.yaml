@@ -1,0 +1,106 @@
+# =============================================================================
+# ASR Compare Tool - Configuration
+# =============================================================================
+# Copy this file and rename to config.local.yaml to override settings locally.
+# config.local.yaml is git-ignored and takes precedence over this file.
+
+# --- API Settings (Qwen3-ASR via DashScope / Alibaba Cloud Bailian) ---
+# Documentation: https://help.aliyun.com/document_detail/2712538.html
+#
+# To get an API Key:
+#   1. Log in to https://bailian.console.aliyun.com/
+#   2. Enable "Voice Recognition" (语音识别) service
+#   3. Go to API Key management → Create Key
+#   4. Copy the key here
+api:
+  # Required: Your DashScope API Key (starts with "sk-")
+  # Set this in config.local.yaml (git-ignored) instead of here.
+  dashscope_api_key: ""
+
+  # API endpoint. Default is Alibaba Cloud public endpoint.
+  # Change this if using a private deployment or Alibaba Cloud intranet.
+  dashscope_api_base: "https://dashscope.aliyuncs.com"
+
+  # Model name for Qwen3-ASR via API.
+  # Options: qwen3-asr-flash (fast, recommended) / qwen3-asr (full)
+  api_model: "qwen3-asr-flash"
+
+  # Request timeout in seconds. API calls are synchronous.
+  # Increase for very long audio segments (>30s).
+  request_timeout: 120
+
+  # Maximum retries on transient API errors (network timeout, rate limit).
+  # Each retry waits 2s × (attempt + 1) before retrying.
+  max_retries: 3
+
+# --- Paths ---
+# Relative paths are resolved against the project root.
+# Override in config.local.yaml for machine-specific paths (NAS, large disks, etc.)
+paths:
+  # Audio input: place .wav/.mp3 files here for batch processing
+  audio_input_dir: "../asr-compare-data/input"
+  # ASR output: segment WAVs, SRT/TXT results per audio
+  output_dir: "../asr-compare-data/output/segments"
+  # FireRed ASR2 source code (bundled as git submodule or local copy)
+  firered_source_path: "./FireRedASR2S"
+  # FireRed pretrained model weights
+  firered_models_dir: "./models/firered_asr2"
+  # TensorRT engine (optional, build via python export_firered_trt.py)
+  firered_trt_engine_dir: "./models/firered_asr2/FireRedASR2-AED-TRT"
+  # Temporary directory for ffmpeg-converted intermediate WAVs
+  temp_dir: "../asr-compare-data/.temp"
+  # Silero VAD ONNX model
+  silero_model_dir: "./models/silero_vad"
+  # filter_results.py — segments that pass the match threshold
+  filter_result_dir: "../asr-compare-data/output/result"
+  # filter_results.py — segments that fail
+  filter_fail_dir: "../asr-compare-data/output/result_fail"
+  # filter_results.py — run log
+  filter_log_file: "../asr-compare-data/output/filter_log.txt"
+
+# --- External Tool Paths (optional — uses system PATH if not set) ---
+tools:
+  ffmpeg: "ffmpeg"
+  ffprobe: "ffprobe"
+
+# --- External Tool Paths (optional — uses system PATH if not set) ---
+tools:
+  ffmpeg: "ffmpeg"
+  ffprobe: "ffprobe"
+
+# --- ASR Settings ---
+asr:
+  language: "zh"                  # Language code: zh, en, ja, auto
+  device: "cuda"                  # only CUDA GPU is supported
+  hotwords: ""                    # Optional context words for better recognition
+  segment_asr_timeout: 120        # Per-segment Qwen3 API timeout (seconds)
+  firered_batch_size: 10          # FireRed sub-batch size (lower if OOM)
+  target_sample_rate: 32000       # Output segment WAV sample rate
+
+# --- VAD Settings ---
+vad:
+  engine: "silero"                # silero (fast CPU) or none (fixed-interval split)
+  segment_min_s: 9.0              # Minimum segment duration in seconds
+  segment_max_s: 15.0             # Maximum segment duration in seconds (total, incl. pauses)
+  threshold: 0.5                  # Speech probability threshold (0.0-1.0)
+  min_speech_duration_ms: 250     # Minimum speech segment length (ms)
+  min_silence_duration_ms: 100    # Minimum silence gap between speech (ms)
+  speech_pad_ms: 30               # Padding around detected speech boundaries (ms)
+  pause_cap_ms: 1000              # Max pause inserted between concatenated VAD segments (ms)
+
+# --- Comparison / Output Settings ---
+compare:
+  match_threshold: 90             # Match rate below this % = flagged for deletion
+  filter_english: true            # Treat English in Chinese output as hallucination
+  delete_below_threshold: true    # Auto-delete audios with match rate below threshold
+  keep_segments: true             # Keep segment-level WAV + TXT files in output
+  audio_extensions: [".wav", ".mp3", ".m4a", ".flac", ".aac", ".ogg", ".opus", ".wma"]
+
+# --- Filter Settings (for filter_results.py) ---
+filter:
+  workers: 16                     # Number of concurrent I/O threads per worker
+
+# --- Logging ---
+logging:
+  level: "INFO"                   # DEBUG, INFO, WARNING, ERROR
+  file: "../asr-compare-data/asr_compare.log"  # Log file (relative to project root)
